@@ -14,6 +14,13 @@ psycopg2-binary >= 2.9.12
 # --- GenAI / RAG ---
 google-genai >= 1.0.0
 
+# --- Data Orchestration ---
+dbt-core >= 1.12.7
+dbt-postgres >= 1.11.0
+dagster >= 1.13.30
+dagster-webserver >= 1.13.30
+dagster-dbt >= 0.29.30
+
 # --- Other ---
 pygments >= 2.20.0
 requests >= 2.33.0

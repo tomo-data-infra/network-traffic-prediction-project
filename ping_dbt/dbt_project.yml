@@ -1,0 +1,17 @@
+name: 'ping_dbt'
+version: '1.0.0'
+config-version: 2
+
+profile: 'ping_dbt'
+
+model-paths: ["models"]
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  ping_dbt:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

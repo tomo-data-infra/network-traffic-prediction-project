@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: ping_rollup_1m
+    description: "Per-minute ping statistics for each source and target. Stores sums and counts, not averages, so rolling up further never averages an average."
+    columns:
+      - name: minute
+        description: "Start of the minute (timestamptz)"
+        tests: [not_null]
+      - name: n_total
+        description: "Pings sent in the minute"
+        tests: [not_null]
+      - name: n_ok
+        description: "Successful pings in the minute (timeouts excluded)"
+        tests: [not_null]
+      - name: target_id
+        tests:
+          - relationships:
+              to: source('ping', 'targets')
+              field: id
+      - name: source_id
+        tests:
+          - relationships:
+              to: source('ping', 'sources')
+              field: id
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_id, target_id, minute]
+
+  - name: ping_rollup_1h
+    description: "Per-hour ping statistics for each source and target, built from ping_rollup_1m."
+    columns:
+      - name: hour
+        description: "Start of the hour (timestamptz)"
+        tests: [not_null]
+      - name: n_total
+        tests: [not_null]
+      - name: n_ok
+        tests: [not_null]
+      - name: target_id
+        tests:
+          - relationships:
+              to: source('ping', 'targets')
+              field: id
+      - name: source_id
+        tests:
+          - relationships:
+              to: source('ping', 'sources')
+              field: id
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [source_id, target_id, hour]

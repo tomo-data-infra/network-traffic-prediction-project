@@ -4,17 +4,18 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 // Import Recharts for the traffic visualization
-import { 
+import {
   AreaChart,
   Area,
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
-  Cell
+  Cell,
+  ReferenceArea
 } from 'recharts';
 import './App.css'; 
 
@@ -22,8 +23,10 @@ function App() {
   // --- States ---
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' or 'dashboard'
   const [events, setEvents] = useState([]);
-  const [pingData, setPingData] = useState([]); // Traffic data state 
+  const [pingData, setPingData] = useState([]); // Traffic data state
   const [dashboardEvents, setDashboardEvents] = useState([]); // Real-time concurrent events track
+  const [targets, setTargets] = useState([]); // Full target list, for the picker and stable colors
+  const [selectedTargets, setSelectedTargets] = useState([1]); // Target IDs shown on the chart
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [modalState, setModalState] = useState({ show: false, mode: 'create', data: null });
   const [authError, setAuthError] = useState('');
@@ -56,45 +59,59 @@ function App() {
   // --- API Handlers FETCH TRAFFIC FROM DJANGO --- --- Updated fetchTraffic to bundle actual and forecast pipelines ---
   const fetchTraffic = async (start, end) => {
     try {
-      const res = await fetch(`${DJANGO_URL}/ping_data/?start=${start}&end=${end}`);
+      const res = await fetch(
+        `${DJANGO_URL}/ping_data/?start=${start}&end=${end}&target_ids=${selectedTargets.join(',')}`
+      );
       const data = await res.json();
 
       // Check if data exists
-      if (!data.times || data.times.length === 0) {
+      if (!data.times || data.times.length === 0 || !data.series) {
         setPingData([]);
         setDashboardEvents([]);
         return;
       }
 
       const now = new Date();
-      // Combine 'times' and 'features' into a format Recharts understands
+      // Combine 'times' and each selected target's series into a format Recharts understands
       const chartPoints = data.times.map((t, i) => {
         const binTime = new Date(t);
         const isFuture = binTime > now; // Check if this time slot is in the future
 
-        const rtt = data.features[i];
-        const jitter = data.jitters ? data.jitters[i] : 0;
-        
-        // Find matching minute item in forecast array matrix
-        const matchingForecast = data.forecast ? data.forecast.find(f => 
-          new Date(f.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) === 
+        const point = {
+          time: binTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timeKey: binTime.getTime(), // numeric x-axis key -- a formatted string repeats past 24h
+          rawTime: binTime,
+        };
+
+        selectedTargets.forEach(id => {
+          const s = data.series[String(id)];
+          if (!s) return;
+
+          // A gap minute (no pings attempted at all) comes back as JSON null, not a
+          // number. Number(null) is 0 in JS, not NaN, so that has to be checked
+          // explicitly -- otherwise a real gap would render as "0ms" instead of blank.
+          const rawRtt = s.mean_rtt[i];
+          const hasRtt = rawRtt !== null && rawRtt !== undefined;
+          const rawJitter = (s.jitter && hasRtt) ? s.jitter[i] : null;
+
+          point[`rtt_${id}`] = isFuture || !hasRtt ? null : parseFloat(Number(rawRtt).toFixed(2));
+          point[`jitterHigh_${id}`] = isFuture || !hasRtt ? null : parseFloat(Number(rawRtt + rawJitter).toFixed(2));
+          point[`jitterLow_${id}`] = isFuture || !hasRtt ? null : parseFloat(Number(Math.max(0, rawRtt - rawJitter)).toFixed(2));
+          point[`loss_${id}`] = isFuture ? null : (s.loss_rate ? s.loss_rate[i] : 0);
+        });
+
+        // Gap bands and the forecast overlay only cover the first selected target
+        const primary = data.series[String(selectedTargets[0])];
+        point.samples = primary ? primary.samples[i] : null;
+
+        const matchingForecast = data.forecast ? data.forecast.find(f =>
+          new Date(f.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) ===
           binTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         ) : null;
+        point.predRtt = matchingForecast ? matchingForecast.pred_rtt : null;
+        point.predLoss = matchingForecast ? matchingForecast.pred_loss : 0;
 
-        return {
-          time: binTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          rawTime: binTime, 
-          
-          // Hide actual metrics completely if the time slot has not come yet
-          rtt: isFuture ? null : parseFloat(Number(rtt).toFixed(2)),
-          jitterHigh: isFuture ? null : parseFloat(Number(rtt + jitter).toFixed(2)),
-          jitterLow: isFuture ? null : parseFloat(Number(Math.max(0, rtt - jitter)).toFixed(2)), 
-          loss: isFuture ? null : (data.loss_rates ? data.loss_rates[i] : 0),
-          
-          // Pull the statistical prediction profiles
-          predRtt: matchingForecast ? matchingForecast.pred_rtt : null,
-          predLoss: matchingForecast ? matchingForecast.pred_loss : 0
-        };
+        return point;
       });
 
       setPingData(chartPoints);
@@ -102,6 +119,27 @@ function App() {
     } catch (err) {
       console.error("Traffic Sync Failure:", err);
     }
+  };
+
+  // FETCH TARGETS FROM DJANGO (for the target picker and stable per-target colors)
+  const fetchTargets = async () => {
+    try {
+      const res = await fetch(`${DJANGO_URL}/targets/`);
+      const data = await res.json();
+      setTargets(data);
+    } catch (err) {
+      console.error("Targets Fetch Exception:", err);
+    }
+  };
+
+  const toggleTarget = (id) => {
+    setSelectedTargets(prev => {
+      if (prev.includes(id)) {
+        // Never let the selection go empty -- keep at least one target on the chart
+        return prev.length > 1 ? prev.filter(x => x !== id) : prev;
+      }
+      return [...prev, id];
+    });
   };
 
   const handleTrainModel = async () => {
@@ -162,6 +200,19 @@ function App() {
       }, 100);
     }
   }, [viewMode]); // Trigger every time we switch back to calendar
+
+  useEffect(() => {
+    fetchTargets();
+  }, []); // Just once -- the target list and its colors don't change during a session
+
+  useEffect(() => {
+    // Re-fetch the chart as soon as the target selection changes, so checking/unchecking
+    // a target feels immediate (unlike the date inputs, which wait for "Update Window")
+    if (viewMode === 'dashboard') {
+      fetchTraffic(range.start, range.end);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTargets]);
 
   // --- Handlers ---
   // This handles the "Real Time" (latest 30 mins)
@@ -294,7 +345,7 @@ function App() {
         // Evaluate the continuous raw timestamp to ensure absolute chronological accuracy
         if (binPoint.rawTime >= eStart && binPoint.rawTime <= eEnd) {
           formattedGanttRows.push({
-            time: binPoint.time, // The display X-Axis timestamp string
+            timeKey: binPoint.timeKey, // The numeric X-Axis key
             [`lane_${assignedLane}`]: 1, // High marker payload to draw a standard block segment
             eventTitle: evt.title,
             category: evt.category,
@@ -312,7 +363,7 @@ function App() {
 
   // Combines performance graphs with the current event row blocks
   const integratedChartData = pingData.map(p => {
-    const matchingGanttSlices = processedGantt.filter(g => g.time === p.time);
+    const matchingGanttSlices = processedGantt.filter(g => g.timeKey === p.timeKey);
     const combinedPoint = { ...p };
     matchingGanttSlices.forEach(slice => {
       Object.keys(slice).forEach(k => {
@@ -323,6 +374,49 @@ function App() {
     });
     return combinedPoint;
   });
+
+  // Finds contiguous runs of minutes with zero samples (collection was down), so they
+  // can be drawn as a gray "no data" band instead of looking like a flat, normal reading
+  const computeGapRanges = (points) => {
+    const ranges = [];
+    let start = null;
+    points.forEach((p, i) => {
+      const isGap = p.samples === 0;
+      if (isGap && start === null) start = p.timeKey;
+      if (!isGap && start !== null) {
+        ranges.push({ start, end: points[i - 1].timeKey });
+        start = null;
+      }
+    });
+    if (start !== null) ranges.push({ start, end: points[points.length - 1].timeKey });
+    return ranges;
+  };
+
+  const gapRanges = computeGapRanges(integratedChartData);
+
+  // Fixed by a target's position in the full target list (not selection order), so a
+  // target keeps the same color across all three charts even as the selection changes
+  const COLORS = ['#2563eb', '#dc2626', '#16a34a', '#d97706'];
+  const colorOf = (id) => {
+    const idx = targets.findIndex(t => t.id === id);
+    return COLORS[idx >= 0 ? idx % COLORS.length : 0];
+  };
+  const labelOf = (id) => {
+    const t = targets.find(t => t.id === id);
+    return t ? (t.label || t.ip) : `Target ${id}`;
+  };
+
+  // Beyond 24h, "HH:MM" repeats once a day, so switch to a date+time label once the
+  // window spans more than a day; otherwise keep the shorter time-only label.
+  const formatAxisTime = (ms) => {
+    const d = new Date(ms);
+    const spanMs = pingData.length > 1
+      ? pingData[pingData.length - 1].timeKey - pingData[0].timeKey
+      : 0;
+    return spanMs > 24 * 60 * 60 * 1000
+      ? d.toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -357,11 +451,25 @@ function App() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h2>Traffic Dashboard</h2>
         
+        {/* Target picker -- which targets' lines are drawn on the three charts below */}
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          {targets.map(t => (
+            <label key={t.id} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', color: colorOf(t.id) }}>
+              <input
+                type="checkbox"
+                checked={selectedTargets.includes(t.id)}
+                onChange={() => toggleTarget(t.id)}
+              />
+              {t.label || t.ip}
+            </label>
+          ))}
+        </div>
+
         {/* Control Row Layout Panel */}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <input 
-            type="datetime-local" 
-            value={range.start} 
+          <input
+            type="datetime-local"
+            value={range.start}
             onChange={(e) => setRange({ ...range, start: e.target.value })}
           />
           <span>to</span>
@@ -392,22 +500,31 @@ function App() {
         <ResponsiveContainer width="100%" height="90%">
           <AreaChart data={integratedChartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-            <XAxis dataKey="time" tick={{ fill: '#4b5563', fontSize: 11 }} />
+            <XAxis dataKey="timeKey" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={formatAxisTime} tick={{ fill: '#4b5563', fontSize: 11 }} />
             <YAxis width={60} label={{ value: 'ms', angle: -90, position: 'insideLeft' }} domain={[0, 'auto']} /> 
             
-            <Tooltip 
+            <Tooltip
+              labelFormatter={formatAxisTime}
               formatter={(value, name, props) => {
-                if (name === "Actual Mean RTT" && props.payload.rtt !== null) {
+                // The detailed jitter breakdown only applies with a single target selected,
+                // where it's unambiguous which target's jitterHigh/jitterLow to show
+                if (selectedTargets.length === 1 && name !== "Predicted Mean RTT" && value !== null) {
+                  const id = selectedTargets[0];
                   return [
-                    `${value} ms (Jitter Upper Boundary: ${props.payload.jitterHigh} ms, Jitter Lower Boundary: ${props.payload.jitterLow} ms)`,
+                    `${value} ms (Jitter Upper Boundary: ${props.payload[`jitterHigh_${id}`]} ms, Jitter Lower Boundary: ${props.payload[`jitterLow_${id}`]} ms)`,
                     name
                   ];
                 }
                 return [`${value} ms`, name];
               }}
             />
-            
-            <Area type="monotone" dataKey="rtt" stroke="#111827" strokeWidth={2.5} fill="none" name="Actual Mean RTT" connectNulls />
+
+            {selectedTargets.length === 1 && gapRanges.map(g => (
+              <ReferenceArea key={g.start} x1={g.start} x2={g.end} fill="#e5e7eb" fillOpacity={0.6} label="no data" />
+            ))}
+            {selectedTargets.map(id => (
+              <Area key={id} type="monotone" dataKey={`rtt_${id}`} stroke={colorOf(id)} strokeWidth={2.5} fill="none" name={labelOf(id)} />
+            ))}
             <Area type="monotone" dataKey="predRtt" stroke="#dc2626" strokeWidth={2.5} strokeDasharray="6 4" fill="none" name="Predicted Mean RTT" connectNulls />
           </AreaChart>
         </ResponsiveContainer>
@@ -419,18 +536,28 @@ function App() {
         <ResponsiveContainer width="100%" height="90%">
           <BarChart data={integratedChartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-            <XAxis dataKey="time" tick={{ fill: '#4b5563', fontSize: 11 }} />
+            <XAxis dataKey="timeKey" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={formatAxisTime} tick={{ fill: '#4b5563', fontSize: 11 }} />
             <YAxis width={60} domain={[0, 1]} tickFormatter={(val) => `${(val * 100).toFixed(0)}%`} tick={{ fill: '#4b5563' }} />
-            <Tooltip formatter={(val) => [`${(val * 100).toFixed(1)}%`, 'Drop Density']} />
-            <Bar dataKey="loss">
-              {integratedChartData.map((entry, index) => {
-                const isHeavyPrediction = entry.predLoss > 0.15;
-                const cellColor = isHeavyPrediction 
-                  ? `rgba(153, 27, 27, ${Math.max(0.4, entry.loss || entry.predLoss)})` 
-                  : `rgba(239, 68, 68, ${Math.max(0.15, entry.loss)})`; 
-                return <Cell key={`cell-${index}`} fill={cellColor} />;
-              })}
-            </Bar>
+            <Tooltip labelFormatter={formatAxisTime} formatter={(val) => [`${(val * 100).toFixed(1)}%`, 'Drop Density']} />
+            {selectedTargets.length === 1 ? (
+              // Single target: keep the original severity-shaded coloring
+              <Bar dataKey={`loss_${selectedTargets[0]}`} name={labelOf(selectedTargets[0])}>
+                {integratedChartData.map((entry, index) => {
+                  const loss = entry[`loss_${selectedTargets[0]}`];
+                  const isHeavyPrediction = entry.predLoss > 0.15;
+                  const cellColor = isHeavyPrediction
+                    ? `rgba(153, 27, 27, ${Math.max(0.4, loss || entry.predLoss)})`
+                    : `rgba(239, 68, 68, ${Math.max(0.15, loss)})`;
+                  return <Cell key={`cell-${index}`} fill={cellColor} />;
+                })}
+              </Bar>
+            ) : (
+              // Several targets: one flat-colored bar per target, same colors as the
+              // Latency Profile chart, instead of trying to blend per-target severity
+              selectedTargets.map(id => (
+                <Bar key={id} dataKey={`loss_${id}`} name={labelOf(id)} fill={colorOf(id)} />
+              ))
+            )}
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -444,10 +571,11 @@ function App() {
           <ResponsiveContainer width="100%" height="80%">
             <BarChart data={integratedChartData} barGap={4}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-              <XAxis dataKey="time" tick={{ fill: '#4b5563', fontSize: 11 }} />
+              <XAxis dataKey="timeKey" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={formatAxisTime} tick={{ fill: '#4b5563', fontSize: 11 }} />
               <YAxis width={60} domain={[0, 1]} tickFormatter={() => ''} axisLine={true} tickLine={false} />
-              <Tooltip 
+              <Tooltip
                 cursor={{ fill: '#f3f4f6', opacity: 0.4 }}
+                labelFormatter={formatAxisTime}
                 formatter={(value, name, props) => {
                   if (!props.payload.eventTitle) return null;
                   return [

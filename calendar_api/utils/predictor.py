@@ -2,6 +2,7 @@
 """Statistical baseline training and forecasting for ping telemetry, with RFC 3550 jitter."""
 
 import json
+import logging
 import numpy as np
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,6 +11,8 @@ from ..models import PingLog, EventSession
 JST = timezone(timedelta(hours=9))
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 MODEL_PATH = BASE_DIR / "predicted_traffic_model.json"
+
+logger = logging.getLogger(__name__)
 
 def calculate_rfc3550_jitter(rtt_list):
     """
@@ -20,13 +23,13 @@ def calculate_rfc3550_jitter(rtt_list):
         return 0.0
     return float(np.mean(np.abs(np.diff(rtt_list))))
 
-def train_baseline_profiles(days_back=30):
+def train_baseline_profiles(days_back=30, target_id=1):
     """Builds per-event-category RTT/jitter/loss baselines from historical logs."""
     now = datetime.now(JST)
     start_history = now - timedelta(days=days_back)
 
     # Bulk-fetch once and mask in memory below, instead of querying per event
-    historical_logs = PingLog.objects.filter(ts__range=[start_history, now], target_id=1).order_by('ts')
+    historical_logs = PingLog.objects.filter(ts__range=[start_history, now], target_id=target_id).order_by('ts')
     historical_events = EventSession.objects.filter(start_ts__lt=now, end_ts__gt=start_history)
 
     log_ts = np.array([l.ts for l in historical_logs], dtype=object)
@@ -87,17 +90,22 @@ def train_baseline_profiles(days_back=30):
     return profiles
 
 
-def forecast_remaining_day(start_window, end_window):
+def forecast_remaining_day(start_window, end_window, target_id=1):
     """
     Generates minute-by-minute projected curves for the remaining view window
     by overlaying model parameters over upcoming calendar items.
     """
+    # NOTE: target_id isn't used below yet -- the trained profiles aren't per-target.
+    # Threaded through now so the signature is ready once training is split by target.
     try:
         with open(MODEL_PATH, "r") as f:
             profiles = json.load(f)
     except FileNotFoundError:
-        # Model file missing (first run, or deleted) — retrain on the fly
-        profiles = train_baseline_profiles()
+        # No trained model yet: don't train inside this GET request (that let anyone
+        # unauthenticated trigger a 30-day training pass). Return no forecast instead;
+        # training stays reachable only through the admin-only TrainModelView.
+        logger.warning("Model file %s not found; returning an empty forecast", MODEL_PATH)
+        return []
 
     upcoming_events = EventSession.objects.filter(
         start_ts__lt=end_window,

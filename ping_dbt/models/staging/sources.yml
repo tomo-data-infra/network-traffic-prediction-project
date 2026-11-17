@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: ping
+    schema: public
+    tables:
+      - name: ping_logs
+        description: "One row per ping, written every second by scripts/ingest_ping_stream.py"
+        loaded_at_field: ts
+        freshness:
+          warn_after: {count: 5, period: minute}
+          error_after: {count: 15, period: minute}
+      - name: targets
+        description: "The IPs/hostnames being pinged"
+      - name: sources
+        description: "The machines sending pings (laptop, GPU server, ...)"
