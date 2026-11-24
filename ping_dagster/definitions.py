@@ -1,8 +1,9 @@
 """Runs the ping_dbt rollup models only when there are new, not-yet-aggregated rows.
 
 Connection comes from the same five DB_* environment variables the rest of this project
-uses (see ../.env.example) -- export them into this process before `dagster dev`, e.g.
-from the repo root: `set -a; source .env; set +a`.
+uses (see ../.env.example). The real .env lives one level above the repo root -- export
+it into this process before `dagster dev`, e.g. from the repo root:
+`set -a; source ../.env; set +a`.
 """
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ from dagster import (AssetExecutionContext, AssetSelection, DefaultSensorStatus,
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 
 dbt_project = DbtProject(project_dir=Path(__file__).parent.parent / "ping_dbt")
-dbt_project.prepare_if_dev()
+# dbt_project.prepare_if_dev()
 
 
 def _get_connection():

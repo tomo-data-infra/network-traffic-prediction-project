@@ -1,7 +1,3 @@
-# --- Security & Audit Tools ---
-pip-audit >= 2.10.0
-pip-tools >= 7.6.2
-
 # --- Web Framework ---
 Django>=6.0.8
 djangorestframework >= 3.18.2
@@ -13,13 +9,6 @@ psycopg2-binary >= 2.9.12
 
 # --- GenAI / RAG ---
 google-genai >= 1.0.0
-
-# --- Data Orchestration ---
-dbt-core >= 1.12.7
-dbt-postgres >= 1.11.0
-dagster >= 1.13.30
-dagster-webserver >= 1.13.30
-dagster-dbt >= 0.29.30
 
 # --- Other ---
 pygments >= 2.20.0
@@ -36,6 +25,4 @@ PyJWT >= 2.15.0
 psutil >= 7.2.2
 sqlparse >= 0.6.0
 anyio >= 4.14.2
-setuptools >= 84.0.0
-locust >= 2.32.0
 certifi >= 2026.10.23

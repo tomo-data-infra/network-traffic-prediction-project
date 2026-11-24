@@ -1,7 +1,8 @@
 # No secrets here -- every value comes from the same five DB_* environment variables
-# this project already uses (see ../.env.example / config/settings.py). Before running
-# dbt, export them into this shell's environment, e.g. from the repo root:
-#   set -a; source .env; set +a
+# this project already uses (see ../.env.example / config/settings.py). The real .env
+# lives one level above the repo root (start_app.sh's SECURE_ENV="../.env"), so from
+# the repo root:
+#   set -a; source ../.env; set +a
 # then run dbt from inside this directory.
 ping_dbt:
   target: dev
