@@ -4,14 +4,14 @@
 .env.development
 .env.test
 .env.production
+.env.gke
 .aiexclude
 .claudeignore
 .vscode/
-*.txt
+# *.txt
 *.json
 
 # --- Logs & Temp Data ---
-logs/*
 logs/
 *.log
 npm-debug.log*
@@ -27,6 +27,7 @@ virenv/
 db.sqlite3
 .pytest_cache/
 .python-version
+.venv*/
 
 # --- Node / React ---
 node_modules/
@@ -41,10 +42,17 @@ Thumbs.db
 
 # --- Jupyter ---
 .ipynb_checkpoints/
-.env.gke
-infrastructure-simulation-gke/
 
 # --- dbt ---
 ping_dbt/target/
 ping_dbt/dbt_packages/
+ping_dbt/.user.yml
+pipeline/target/
+pipeline/dbt_packages/
+pipeline/.user.yml
 
+# --- Dagster ---
+.tmp_dagster_home_*/
+
+# --- Kept out (may contain project IDs) ---
+infrastructure-simulation-gke/

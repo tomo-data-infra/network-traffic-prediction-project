@@ -91,7 +91,7 @@ os.makedirs(LOG_DIR, exist_ok=True)
 TIMESTAMP_STR = datetime.now().strftime("%Y%m%d_%H%M%S")
 LOGFILE = os.path.join(LOG_DIR, f"ping_target_id_{TARGET_ID}_{TIMESTAMP_STR}.log")
 
-# Linux `ping -D -O -n -s 32`: -D stamps a UNIX epoch on every line itself, so
+# Linux `ping -4 -D -O -n -s 32`: -D stamps a UNIX epoch on every line itself, so
 # unlike the Windows script this file never needs to prepend its own wall clock.
 # Reply:  [epoch] N bytes from IP: icmp_seq=N ttl=N time=N.N ms
 # Lost:   [epoch] no answer yet for icmp_seq=N   (printed because of -O)
@@ -185,7 +185,7 @@ threading.Thread(target=batch_commit_thread, daemon=True).start()
 def start_ping():
     env = dict(os.environ, LC_ALL="C")
     return subprocess.Popen(
-        ["ping", "-D", "-O", "-n", "-s", "32", TARGET_ADDRESS],
+        ["ping", "-4", "-D", "-O", "-n", "-s", "32", TARGET_ADDRESS],
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
