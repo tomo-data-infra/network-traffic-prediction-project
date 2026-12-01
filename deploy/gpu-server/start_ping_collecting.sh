@@ -14,7 +14,7 @@ PROJECT_ROOT=$(dirname "$(dirname "$SCRIPT_DIR")")
 cd "$PROJECT_ROOT"
 
 echo "Initializing core database network ingestion channels (GPU server)..."
-source venv/bin/activate
+source .venv/bin/activate
 
 # Designate the target IDs to collect here. Each one needs "&" so it runs in the
 # background instead of blocking the next line -- ping never returns on its own.
@@ -22,6 +22,10 @@ python3 deploy/gpu-server/ingest_ping_stream.py 4 &
 
 # Scale up targets by adding one line per target ID, each ending in "&":
 python3 deploy/gpu-server/ingest_ping_stream.py 239 &
+python3 deploy/gpu-server/ingest_ping_stream.py 240 &
+python3 deploy/gpu-server/ingest_ping_stream.py 241 &
+python3 deploy/gpu-server/ingest_ping_stream.py 242 &
+python3 deploy/gpu-server/ingest_ping_stream.py 243 &
 
 echo "[SUCCESS] Telemetry background streams are now actively piping data to PostgreSQL."
 
