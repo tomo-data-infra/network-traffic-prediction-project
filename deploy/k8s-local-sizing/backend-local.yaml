@@ -80,7 +80,7 @@ spec:
             - name: ALLOWED_HOSTS
               value: "*"
             - name: CORS_ALLOWED_ORIGINS
-              # Comma-separated, no spaces -- config/settings.py:118 just does .split(','),
+              # Comma-separated, no spaces -- dashboard/config/settings.py:118 just does .split(','),
               # so a stray space would become part of an origin string and fail to match.
               # 192.168.49.2 is Minikube's commonly-seen default docker-driver IP, but it's
               # not guaranteed stable -- verify with `minikube ip` and adjust this value if
@@ -94,7 +94,7 @@ spec:
                   optional: true
             # optional: true so a missing key doesn't crash the pod -- but if ADMIN_PASSWORD
             # isn't actually in your .env (and therefore not in the sizing-test-db-env Secret),
-            # AdminLoginView (calendar_api/views.py) treats it as unset and every login attempt
+            # AdminLoginView (dashboard/calendar_api/views.py) treats it as unset and every login attempt
             # gets 401 regardless of password typed. Needed for the frontend+backend login
             # check before the stress test -- confirm the key exists in .env if login still fails.
             - name: ADMIN_PASSWORD

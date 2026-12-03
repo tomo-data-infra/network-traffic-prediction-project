@@ -4,8 +4,8 @@
 .git/
 .github/
 venv/
-network-ui/node_modules/
-network-ui/dist/
+dashboard/network-ui/node_modules/
+dashboard/network-ui/dist/
 logs/
 docs/
 deploy/k8s/
@@ -19,4 +19,4 @@ deploy/k8s/
 __pycache__/
 *.pyc
 .pytest_cache/
-predicted_traffic_model.json
+dashboard/predicted_traffic_model.json

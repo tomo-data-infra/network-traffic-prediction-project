@@ -4,7 +4,7 @@ services:
     # No published ports: network_mode "host" exposes the container directly.
     network_mode: "host"
     env_file:
-      - ../../.env 
+      - ../../../.env 
     environment:
       - CUBEJS_DB_TYPE=postgres
       - CUBEJS_DB_HOST=${CUBEJS_DB_HOST}

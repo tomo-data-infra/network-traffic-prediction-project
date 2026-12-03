@@ -21,11 +21,11 @@ pkill -9 -f "ssh -N -L $LOCAL_FORWARD_PORT"
 
 # Start Cube Core container natively in WSL
 echo "Starting Containerized Cube Core Semantic Layer..."
-cd "$PROJECT_ROOT/cube"
-sudo docker compose --env-file ../../.env up -d
+cd "$PROJECT_ROOT/dashboard/cube"
+sudo docker compose --env-file ../../../.env up -d
 
 # Note: the Remote GPU SSH tunnel is opened automatically by Django on startup
-# (calendar_api/apps.py), so it isn't opened here.
+# (dashboard/calendar_api/apps.py), so it isn't opened here.
 
 # Start Django Backend
 echo "Starting Django Backend Server..."
@@ -37,16 +37,16 @@ else
     exit 1
 fi
 
-python manage.py runserver &
+python dashboard/manage.py runserver &
 
 # Start Vite Frontend UI
 echo "Starting Vite Frontend UI..."
 cd "$PROJECT_ROOT"
 
-if [ -d "network-ui" ]; then
-    cd network-ui
+if [ -d "dashboard/network-ui" ]; then
+    cd dashboard/network-ui
     npm run dev
 else
-    echo "[ERROR] 'network-ui' folder not found."
+    echo "[ERROR] 'dashboard/network-ui' folder not found."
     exit 1
 fi

@@ -31,8 +31,8 @@ db.sqlite3
 
 # --- Node / React ---
 node_modules/
-network-ui/node_modules/
-network-ui/dist/
+dashboard/network-ui/node_modules/
+dashboard/network-ui/dist/
 build/
 dist/
 

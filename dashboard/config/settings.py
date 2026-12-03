@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load local environment configuration profile
-load_dotenv(BASE_DIR / '../.env')
+load_dotenv(BASE_DIR / '../../.env')
 
 # ---- SECURITY CONFIGURATIONS ----
 SECRET_KEY = os.getenv('SECRET_KEY')

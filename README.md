@@ -42,7 +42,7 @@ What's actually in place vs. deliberately deferred:
 - ✅ Real network isolation (`NetworkPolicy`, confirmed via cross-namespace connectivity test)
 - ✅ Load-balanced frontend (`Service`, confirmed via `Endpoints` listing all replica IPs)
 - ✅ CPU-based autoscaling on the premium tier (`HorizontalPodAutoscaler`)
-- ✅ Dockerfiles for both real services (`calendar_api.Dockerfile`, `network-ui.Dockerfile`) — multi-stage, non-root, build and run verified locally: both containers boot cleanly (migrations succeed, gunicorn starts with no errors, nginx serves the real build), and a live browser test confirms the frontend calls the backend end-to-end — the Traffic Dashboard renders real data fetched from `/api/ping_data/`
+- ✅ Dockerfiles for both real services (`dashboard/calendar_api.Dockerfile`, `dashboard/network-ui.Dockerfile`) — multi-stage, non-root, build and run verified locally: both containers boot cleanly (migrations succeed, gunicorn starts with no errors, nginx serves the real build), and a live browser test confirms the frontend calls the backend end-to-end — the Traffic Dashboard renders real data fetched from `/api/ping_data/`
 - ❌ Not yet wired into the simulation — the `deploy/k8s/` Deployments still reference the placeholder containers (`nginx:alpine`, a Python stub), not these images, and neither image has been pushed or loaded into Minikube yet. The frontend's backend URL (`VITE_API_URL`) is a build-time Docker ARG, confirmed working for local testing — pointing it at the right in-cluster Service DNS name and rebuilding per-environment is still a follow-up step before this works inside `deploy/k8s/`
 - ❌ Ingress/TLS, Secrets management, persistent storage — not yet ported to this cluster
 
@@ -235,8 +235,8 @@ The project is intentionally engineered across decoupled layers to minimize reso
 ```
 
 ### Core Components
-1. **Web Backend API (`calendar_api/`, `config/`)**: A Django REST Framework service that hosts the multi-tier AI query agent, a lightweight statistical forecasting engine, and time-boundary/input validation.
-2. **Frontend UI (`network-ui/`)**: A single-page dashboard built with React and Vite. It renders the NetOps chat agent, real-time latency monitors, statistical uncertainty corridors, and business calendar schedules.
+1. **Web Backend API (`dashboard/calendar_api/`, `dashboard/config/`)**: A Django REST Framework service that hosts the multi-tier AI query agent, a lightweight statistical forecasting engine, and time-boundary/input validation.
+2. **Frontend UI (`dashboard/network-ui/`)**: A single-page dashboard built with React and Vite. It renders the NetOps chat agent, real-time latency monitors, statistical uncertainty corridors, and business calendar schedules.
 3. **Telemetry Ingestion Worker (`scripts/`)**: An ultra-lightweight, high-frequency standalone Python worker that interacts directly with network sockets and streams metrics without loading the web framework overhead.
 
 ---

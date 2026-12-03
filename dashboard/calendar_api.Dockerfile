@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# Build: docker build -f calendar_api.Dockerfile -t netops-backend:local .
-# (build context must be the repo root -- this Dockerfile COPYs calendar_api/ and config/
+# Build: docker build -f dashboard/calendar_api.Dockerfile -t netops-backend:local .
+# (build context must be the repo root -- this Dockerfile COPYs dashboard/calendar_api/ and dashboard/config/
 # explicitly, nothing else, so unrelated directories never reach the final image regardless
 # of what .dockerignore excludes from the build context)
 
@@ -48,11 +48,11 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     DJANGO_SETTINGS_MODULE=config.settings
 
-# Only the Django app itself -- no venv/, .git/, network-ui/, docs/, deploy/k8s/,
+# Only the Django app itself -- no venv/, .git/, dashboard/network-ui/, docs/, deploy/k8s/,
 # .env, or anything else from the repo root reaches this image.
-COPY manage.py ./
-COPY config/ ./config/
-COPY calendar_api/ ./calendar_api/
+COPY dashboard/manage.py ./
+COPY dashboard/config/ ./config/
+COPY dashboard/calendar_api/ ./calendar_api/
 
 RUN chown -R app:app /app
 USER app
