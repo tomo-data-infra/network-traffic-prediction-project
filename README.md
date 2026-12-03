@@ -20,7 +20,7 @@ The agent resolves the query end-to-end — LLM translation, Cube.js dispatch, a
 
 ## Infrastructure Migration Simulation: AWS EKS → GCP GKE
 
-`infrastructure-simulation/` is a local, cost-free simulation of a tiered multi-tenant Kubernetes deployment — Namespaces, Deployments, Services, NetworkPolicies, and a HorizontalPodAutoscaler — run on Minikube to validate the manifest design before spending on a real EKS or GKE cluster.
+`deploy/k8s/` is a local, cost-free simulation of a tiered multi-tenant Kubernetes deployment — Namespaces, Deployments, Services, NetworkPolicies, and a HorizontalPodAutoscaler — run on Minikube to validate the manifest design before spending on a real EKS or GKE cluster.
 
 ### Tiered Multi-Tenant Namespace Isolation
 
@@ -43,7 +43,7 @@ What's actually in place vs. deliberately deferred:
 - ✅ Load-balanced frontend (`Service`, confirmed via `Endpoints` listing all replica IPs)
 - ✅ CPU-based autoscaling on the premium tier (`HorizontalPodAutoscaler`)
 - ✅ Dockerfiles for both real services (`calendar_api.Dockerfile`, `network-ui.Dockerfile`) — multi-stage, non-root, build and run verified locally: both containers boot cleanly (migrations succeed, gunicorn starts with no errors, nginx serves the real build), and a live browser test confirms the frontend calls the backend end-to-end — the Traffic Dashboard renders real data fetched from `/api/ping_data/`
-- ❌ Not yet wired into the simulation — the `infrastructure-simulation/` Deployments still reference the placeholder containers (`nginx:alpine`, a Python stub), not these images, and neither image has been pushed or loaded into Minikube yet. The frontend's backend URL (`VITE_API_URL`) is a build-time Docker ARG, confirmed working for local testing — pointing it at the right in-cluster Service DNS name and rebuilding per-environment is still a follow-up step before this works inside `infrastructure-simulation/`
+- ❌ Not yet wired into the simulation — the `deploy/k8s/` Deployments still reference the placeholder containers (`nginx:alpine`, a Python stub), not these images, and neither image has been pushed or loaded into Minikube yet. The frontend's backend URL (`VITE_API_URL`) is a build-time Docker ARG, confirmed working for local testing — pointing it at the right in-cluster Service DNS name and rebuilding per-environment is still a follow-up step before this works inside `deploy/k8s/`
 - ❌ Ingress/TLS, Secrets management, persistent storage — not yet ported to this cluster
 
 ### What Minikube does and doesn't simulate
@@ -62,7 +62,7 @@ The Kubernetes objects above (`Namespace`/`Deployment`/`Service`/`NetworkPolicy`
 
 ![Minikube architecture diagram reflecting the actual namespaces, Deployments, Services, NetworkPolicies, and HPA in this repo](docs/minikube-architecture-diagram-v2.png)
 
-Namespace-by-namespace breakdown of every object actually defined in `infrastructure-simulation/` — exact `apiVersion`/`kind`/`metadata`, resource `requests`/`limits` per tier, the HPA's real `minReplicas`/`maxReplicas`/CPU threshold, and how the readiness/liveness probes and HPA actually behave (the HPA box notes explicitly that it only adjusts pod replica count and has no awareness of underlying node capacity — see the next section for why that distinction matters). The cluster runs 2 nodes by default here so `podAntiAffinity` on the premium frontend has real effect; the specific `podAntiAffinity` YAML block itself isn't shown as its own text box yet (planned for a future update) — see `infrastructure-simulation/premium-tier-alpha/frontend-premium.yaml` for that in the meantime.
+Namespace-by-namespace breakdown of every object actually defined in `deploy/k8s/` — exact `apiVersion`/`kind`/`metadata`, resource `requests`/`limits` per tier, the HPA's real `minReplicas`/`maxReplicas`/CPU threshold, and how the readiness/liveness probes and HPA actually behave (the HPA box notes explicitly that it only adjusts pod replica count and has no awareness of underlying node capacity — see the next section for why that distinction matters). The cluster runs 2 nodes by default here so `podAntiAffinity` on the premium frontend has real effect; the specific `podAntiAffinity` YAML block itself isn't shown as its own text box yet (planned for a future update) — see `deploy/k8s/premium-tier-alpha/frontend-premium.yaml` for that in the meantime.
 
 ### Future work: pairing HPA with a real Cluster Autoscaler (GKE)
 
@@ -70,7 +70,7 @@ Namespace-by-namespace breakdown of every object actually defined in `infrastruc
 
 **This is a conceptual diagram, not something implemented in this Minikube simulation.** It illustrates the idea: `HorizontalPodAutoscaler` requests more pod replicas based on CPU load, and if existing nodes don't have capacity, those pods sit `Pending` until something provisions more node capacity — that "something" is a Cluster Autoscaler, a node-level mechanism distinct from the HPA's pod-level one.
 
-Minikube doesn't have a cloud API to provision real nodes against, so a genuine Cluster Autoscaler doesn't run the same way here as it would on a managed cluster. I actually attempted this locally before concluding that — the attempt (and exactly why it fails) is documented in `infrastructure-simulation/cluster-autoscaler.yaml`: deploying the real upstream `cluster-autoscaler` binary with `--cloud-provider=gce` crashes immediately, since it queries GCP's instance metadata server (`169.254.169.254`) to self-identify, and a Minikube node is a Docker container on your own machine, not a real GCE VM. I also checked for Minikube's own native addon (`minikube addons enable cluster-autoscaler`) and confirmed via `minikube addons list` that it isn't available — that addon only exists in an unmerged, draft [upstream PR](https://github.com/kubernetes/minikube/pull/23809) as of this writing. The remaining alternative, a third-party addon requiring a privileged host-side bridge process and 16GB+ of RAM, was a heavy, unvetted (zero-adoption) dependency not worth taking on for a local demo.
+Minikube doesn't have a cloud API to provision real nodes against, so a genuine Cluster Autoscaler doesn't run the same way here as it would on a managed cluster. I actually attempted this locally before concluding that — the attempt (and exactly why it fails) is documented in `deploy/k8s/cluster-autoscaler.yaml`: deploying the real upstream `cluster-autoscaler` binary with `--cloud-provider=gce` crashes immediately, since it queries GCP's instance metadata server (`169.254.169.254`) to self-identify, and a Minikube node is a Docker container on your own machine, not a real GCE VM. I also checked for Minikube's own native addon (`minikube addons enable cluster-autoscaler`) and confirmed via `minikube addons list` that it isn't available — that addon only exists in an unmerged, draft [upstream PR](https://github.com/kubernetes/minikube/pull/23809) as of this writing. The remaining alternative, a third-party addon requiring a privileged host-side bridge process and 16GB+ of RAM, was a heavy, unvetted (zero-adoption) dependency not worth taking on for a local demo.
 
 The real implementation path is GKE's native, fully-supported Cluster Autoscaler on an actual node pool — and I've since actually run that test, not just planned it.
 
@@ -132,7 +132,7 @@ Two findings from this run:
 
 ### Container CPU/RAM sizing: Locust stress tests against the real images
 
-The `resources.requests`/`limits` on the premium tier's backend/frontend containers (above) come from real load tests, not guesses — same "measure, don't guess" approach as the GKE node-sizing findings. Run from a separate, local-only directory (`infrastructure-simulation-local-sizing/`, kept apart from the production-bound manifests above so this testing doesn't disturb them) against the actual built images (`netops-backend:local`, `netops-frontend:local`) on Minikube, with Locust 2.x generating load and `kubectl top pods --containers` sampled continuously in parallel to capture real consumption.
+The `resources.requests`/`limits` on the premium tier's backend/frontend containers (above) come from real load tests, not guesses — same "measure, don't guess" approach as the GKE node-sizing findings. Run from a separate, local-only directory (`deploy/k8s-local-sizing/`, kept apart from the production-bound manifests above so this testing doesn't disturb them) against the actual built images (`netops-backend:local`, `netops-frontend:local`) on Minikube, with Locust 2.x generating load and `kubectl top pods --containers` sampled continuously in parallel to capture real consumption.
 
 **Backend** (`/api/ping_data/`, the in-process NumPy aggregation + statistical forecasting path — the genuine CPU-bound workload) at 10 concurrent users:
 
@@ -174,10 +174,10 @@ A generic, textbook-style diagram of Minikube's internals (multi-node cluster, C
 minikube start --driver=docker --nodes=2
 minikube addons enable metrics-server
 
-kubectl apply -f infrastructure-simulation/namespaces.yaml
-kubectl apply -f infrastructure-simulation/premium-tier-alpha/
-kubectl apply -f infrastructure-simulation/personal-tier-beta/
-kubectl apply -f infrastructure-simulation/dev-tier/
+kubectl apply -f deploy/k8s/namespaces.yaml
+kubectl apply -f deploy/k8s/premium-tier-alpha/
+kubectl apply -f deploy/k8s/personal-tier-beta/
+kubectl apply -f deploy/k8s/dev-tier/
 ```
 
 ### Verifying the claims above

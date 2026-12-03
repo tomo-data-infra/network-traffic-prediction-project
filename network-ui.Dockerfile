@@ -7,7 +7,7 @@
 # hardcodes `const DJANGO_URL = "http://localhost:8000/api"`. For local `docker run` testing
 # this works fine -- the fetch() calls run in your browser on the host, not inside the
 # container, so "localhost:8000" correctly resolves to the backend container's mapped port.
-# It will NOT work once this image is actually deployed into infrastructure-simulation/ (a
+# It will NOT work once this image is actually deployed into deploy/k8s/ (a
 # user's browser hitting the frontend Pod has no route to "localhost:8000" for the backend
 # Service) -- that's the same gap already disclosed in README.md's Production-readiness
 # checklist ("Ingress/TLS ... not yet ported"). Not fixed here since it's a real behavior

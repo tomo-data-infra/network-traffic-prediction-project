@@ -9,7 +9,7 @@ While this runs, watch real resource consumption in another terminal:
 
 That `kubectl top` output -- not Locust's own response-time numbers -- is the actual data
 you want: real CPU/RAM usage under load, to set resources.requests/limits in the production
-infra-simulation/ manifests from measured numbers instead of guesses.
+deploy/k8s/ manifests from measured numbers instead of guesses.
 
 IMPORTANT, read before running a large test: the chat endpoint task below
 (ChatbotQueryUser) hits /api/netops_agent_core/, which runs the real multi-tier LLM cascade

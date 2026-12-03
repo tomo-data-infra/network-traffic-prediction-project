@@ -31,7 +31,7 @@ spec:
         - containerPort: 8000
         resources:
           # Measured empirically against the real netops-backend:local image under Locust
-          # load on Minikube (infrastructure-simulation-local-sizing/), not guessed: steady
+          # load on Minikube (deploy/k8s-local-sizing/), not guessed: steady
           # state climbed to 2.0-2.41 cores at 10 concurrent users hitting /api/ping_data/
           # (in-process NumPy aggregation + forecasting), RAM plateaued around 320Mi.
           # NOTE: the container above is still the python:3.11-slim placeholder, not the real

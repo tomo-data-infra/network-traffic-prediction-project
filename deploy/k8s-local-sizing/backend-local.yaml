@@ -108,7 +108,7 @@ spec:
           # Intentionally no resources: requests/limits here -- this Deployment exists to
           # MEASURE real CPU/RAM consumption under load (via kubectl top pods), not to
           # constrain it against a guess made before any data exists. Add requests/limits to
-          # the real infrastructure-simulation/ manifests afterward, based on what's observed.
+          # the real deploy/k8s/ manifests afterward, based on what's observed.
 ---
 apiVersion: v1
 kind: Service
