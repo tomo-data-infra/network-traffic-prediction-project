@@ -364,14 +364,14 @@ cp .env.example .env
 ### 2. Execution Entry Points
 To grant execution privileges to the infrastructure boot scripts, run:
 ```bash
-chmod +x start_app.sh start_ping_collecting.sh
+chmod +x deploy/laptop/start_app.sh deploy/laptop/start_ping_collecting.sh
 ```
 
 * **To initialize continuous, 24/7 database telemetry logging:**
   ```bash
-  ./start_ping_collecting.sh
+  ./deploy/laptop/start_ping_collecting.sh
   ```
 * **To launch the local web interface and Django API services:**
   ```bash
-  ./start_app.sh
+  ./deploy/laptop/start_app.sh
   ```

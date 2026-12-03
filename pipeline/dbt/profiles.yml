@@ -1,6 +1,6 @@
 # No secrets here -- every value comes from the same five DB_* environment variables
 # this project already uses (see ../../.env.example / dashboard/config/settings.py). The real .env
-# lives one level above the repo root (start_app.sh's SECURE_ENV="../.env"), so from
+# lives one level above the repo root (deploy/laptop/start_app.sh's SECURE_ENV="../.env"), so from
 # inside this directory (pipeline/dbt/):
 #   set -a; source ../../../.env; set +a
 # then run dbt from here.

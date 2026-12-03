@@ -1,5 +1,5 @@
 #!/bin/bash
-# Linux counterpart of start_ping_collecting.sh, for the GPU server's own ping
+# Linux counterpart of deploy/laptop/start_ping_collecting.sh, for the GPU server's own ping
 # collection into the central database (improvement 13). Replace this with a
 # systemd template unit once it runs all the time (improvement 12.2) -- until
 # then, a worker that exits after 60 consecutive timeouts (see

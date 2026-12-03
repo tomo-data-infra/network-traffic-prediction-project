@@ -2,9 +2,10 @@
 # Terminate older duplicate ingestion streams to prevent duplicate database writes
 pkill -9 -f "ingest_ping_stream.py"
 
-# Lock onto the project root directory
+# Lock onto the project root directory (two levels up from this script)
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
-cd "$SCRIPT_DIR"
+PROJECT_ROOT=$(dirname "$(dirname "$SCRIPT_DIR")")
+cd "$PROJECT_ROOT"
 
 echo "Initializing core database network ingestion channels..."
 source venv/bin/activate

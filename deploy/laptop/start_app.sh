@@ -1,7 +1,8 @@
 #!/bin/bash
 
-# Dynamically lock onto the root directory where this script sits
-PROJECT_ROOT=$(dirname "$(readlink -f "$0")")
+# Lock onto the project root directory (two levels up from this script)
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+PROJECT_ROOT=$(dirname "$(dirname "$SCRIPT_DIR")")
 cd "$PROJECT_ROOT"
 
 SECURE_ENV="../.env"
