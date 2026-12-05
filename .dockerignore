@@ -3,7 +3,7 @@
 # selective COPY instructions.
 .git/
 .github/
-venv/
+.venv*/
 dashboard/network-ui/node_modules/
 dashboard/network-ui/dist/
 logs/

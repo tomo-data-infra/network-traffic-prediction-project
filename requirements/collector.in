@@ -1,0 +1,8 @@
+# Ping collectors (scripts/ingest_ping_stream.py, deploy/gpu-server/ingest_ping_stream.py).
+# Installed into the GPU server's .venv. The laptop collector runs from the app .venv,
+# which already has both packages at these versions.
+# Keep shared libraries at the versions in app.txt.
+-c app.txt
+
+psycopg2-binary >= 2.9.12
+python-dotenv >= 1.2.2

@@ -291,7 +291,7 @@ Rollup views:
 * **NumPy array masking for baseline training:** to avoid an N+1 query pattern during model retraining, historical metrics are fetched in a single bulk query and sliced per event using vectorized boolean masks instead of querying the database inside a loop.
 
 ### Known Gaps
-* `google-genai` is now a load-bearing dependency (pinned in `requirements.in`) — it backs both the Gemini Tier 1 LLM cascade and the RAG catalog-retrieval embeddings, so it's required on a fresh install, not just an optional fallback path.
+* `google-genai` is now a load-bearing dependency (pinned in `requirements/app.in`) — it backs both the Gemini Tier 1 LLM cascade and the RAG catalog-retrieval embeddings, so it's required on a fresh install, not just an optional fallback path.
 * Telemetry ingestion and the baseline predictor currently target a single hardcoded node (`target_id=1`); the schema (`Targets` table, Cube.js `Targets` cube) supports multiple targets, but target selection isn't yet exposed in the UI/API.
 
 ---
@@ -349,11 +349,23 @@ A lightweight statistical baseline (per-event-category mean RTT/jitter/loss coef
 ## Local Development Setup
 
 ### 1. Environmental Setup
-Clone the repository and build your isolated python virtual environment inside the root directory:
+Clone the repository and build your isolated Python 3.12 virtual environment inside the root directory with [uv](https://docs.astral.sh/uv/). The app and dev tools share `.venv`:
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+uv venv --python 3.12 .venv
+uv pip sync --python .venv/bin/python --require-hashes requirements/app.txt requirements/dev.txt
+source .venv/bin/activate
+```
+
+Each `requirements/*.in` is compiled with Python 3.12 into a hashed lockfile next to it (`app.txt` first, since `collector.in` and `dev.in` are constrained by it):
+```bash
+pip-compile --generate-hashes --allow-unsafe -o requirements/<name>.txt requirements/<name>.in
+```
+
+To audit every lockfile for known vulnerabilities:
+```bash
+for f in app collector dagster dev; do
+  .venv/bin/pip-audit --require-hashes --disable-pip -r requirements/$f.txt
+done
 ```
 
 Initialize your localized deployment profile credentials. Copy the template and fill out your specific database passwords:
@@ -375,3 +387,20 @@ chmod +x deploy/laptop/start_app.sh deploy/laptop/start_ping_collecting.sh
   ```bash
   ./deploy/laptop/start_app.sh
   ```
+
+### 3. dbt + Dagster pipeline
+dbt and Dagster live in their own `.venv-dagster`, separate from the app's `.venv`:
+```bash
+uv venv --python 3.12 .venv-dagster
+uv pip sync --python .venv-dagster/bin/python --require-hashes requirements/dagster.txt
+source .venv-dagster/bin/activate
+(cd pipeline/dbt && dbt deps)
+```
+
+Run Dagster from `pipeline/dagster/`, so that `dagster dev` picks up `./dagster.yaml` (one run at a time, longer code-server startup timeout). Export the `.env` that lives one level above the repo root first:
+```bash
+cd pipeline/dagster
+set -a; source ../../../.env; set +a
+dagster dev -f definitions.py
+```
+Its sensor runs `dbt build` against the configured database whenever there are new, not-yet-aggregated ping rows.

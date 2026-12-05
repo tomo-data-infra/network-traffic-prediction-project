@@ -8,7 +8,7 @@ PROJECT_ROOT=$(dirname "$(dirname "$SCRIPT_DIR")")
 cd "$PROJECT_ROOT"
 
 echo "Initializing core database network ingestion channels..."
-source venv/bin/activate
+source .venv/bin/activate
 
 # Designate the target IDs to collect here. Each one needs "&" so it runs in the
 # background instead of blocking the next line -- ping -t never returns on its own.

@@ -1,6 +1,0 @@
-# --- Data Orchestration ---
-dbt-core
-dbt-postgres
-dagster
-dagster-webserver
-dagster-dbt

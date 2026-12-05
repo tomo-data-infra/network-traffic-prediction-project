@@ -6,11 +6,9 @@
 # of what .dockerignore excludes from the build context)
 
 # ---- Stage 1: install dependencies into an isolated venv ----
-# Pinned to 3.12, not 3.14 (.python-version's local dev version) -- 3.14 is new enough that
-# several dependencies don't ship prebuilt wheels for it yet, which was failing `pip install`
-# during build (falling back to source compilation, which then failed). This means the image's
-# Python version now diverges from local dev -- worth knowing if something passes locally on
-# 3.14 but behaves differently in the container; revisit once wheel coverage catches up.
+# Pinned to 3.12, the same version as local dev (.venv). 3.14 was tried earlier, but several
+# dependencies didn't ship prebuilt wheels for it, which failed `pip install` during build
+# (falling back to source compilation, which then failed).
 FROM python:3.12-slim AS builder
 
 WORKDIR /build
@@ -25,12 +23,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-# requirements-gke.txt, not requirements.txt: a separate lockfile compiled under Python 3.12
-# specifically for this image, since requirements.txt is compiled under local dev's 3.14 and
-# its hashes only cover 3.14 wheels -- the exact mismatch that broke this build earlier.
-# Regenerate with: pip-compile --generate-hashes --allow-unsafe requirements.in -o requirements-gke.txt
-# (run from a 3.12 interpreter; --allow-unsafe is required too, same reason as requirements.txt).
-COPY requirements-gke.txt requirements.txt
+# requirements/app.txt is the same lockfile local dev's .venv installs, compiled under Python 3.12
+# so its hashes cover this image's wheels.
+# Regenerate with: pip-compile --generate-hashes --allow-unsafe -o requirements/app.txt requirements/app.in
+# (run from a 3.12 interpreter; --allow-unsafe keeps pip/setuptools pinned and hashed too).
+COPY requirements/app.txt requirements.txt
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
@@ -48,7 +45,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     DJANGO_SETTINGS_MODULE=config.settings
 
-# Only the Django app itself -- no venv/, .git/, dashboard/network-ui/, docs/, deploy/k8s/,
+# Only the Django app itself -- no .venv/, .git/, dashboard/network-ui/, docs/, deploy/k8s/,
 # .env, or anything else from the repo root reaches this image.
 COPY dashboard/manage.py ./
 COPY dashboard/config/ ./config/

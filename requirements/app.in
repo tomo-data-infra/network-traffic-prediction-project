@@ -1,3 +1,4 @@
+# Django dashboard: local .venv (with dev.txt) and the backend image.
 # --- Web Framework ---
 Django>=6.0.8
 djangorestframework >= 3.18.2

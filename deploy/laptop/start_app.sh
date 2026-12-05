@@ -31,8 +31,8 @@ sudo docker compose --env-file ../../../.env up -d
 # Start Django Backend
 echo "Starting Django Backend Server..."
 cd "$PROJECT_ROOT"
-if [ -d "venv" ]; then
-    source venv/bin/activate
+if [ -d ".venv" ]; then
+    source .venv/bin/activate
 else
     echo "[ERROR] Python Virtual environment folder not found."
     exit 1

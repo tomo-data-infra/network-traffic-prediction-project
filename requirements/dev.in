@@ -1,0 +1,11 @@
+# Local .venv only, installed together with app.txt.
+# Keep libraries shared with the app at the versions in app.txt.
+-c app.txt
+
+# --- Security & Audit Tools ---
+pip-audit >= 2.10.0
+pip-tools >= 7.6.2
+
+# --- Other ---
+setuptools >= 84.0.0
+locust >= 2.32.0
