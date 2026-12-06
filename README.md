@@ -315,33 +315,53 @@ A lightweight statistical baseline (per-event-category mean RTT/jitter/loss coef
 ## Project Structure & Directory Mapping
 
 ```text
-├── network-ui/                 # Frontend Client Workspace (React, Vite, Tailwind)
-├── calendar_api/               # Core API App Layer
-│   ├── utils/
-│   │   ├── llm_router.py       # LLM routing and fallback logic
-│   │   ├── semantic_catalog.py # Business-term/metric catalog (retrieved via rag.py)
-│   │   ├── rag.py              # Gemini-embedding RAG retrieval over the semantic catalog
-│   │   ├── features.py         # Aggregation, data imputation, cyclic math
-│   │   └── predictor.py        # Baseline analytics and RFC 3550 jitter
-│   ├── models.py               # Database mappings and audit schema
-│   ├── serializers.py          # REST serializers
-│   ├── permissions.py          # Admin-JWT write-access guard
-│   ├── urls.py                 # Django API routing
-│   ├── views.py                # Guarded web views and AI query pipeline
-│   └── apps.py                 # App initialization and remote GPU tunnel setup
-├── cube/                       # Cube.js semantic layer service
-│   ├── docker-compose.yml      # Cube Core container definition
-│   └── schema/                 # Cube.js data model (measures/dimensions)
-├── config/                     # Global project settings (Django ASGI/WSGI)
-│   └── urls.py
-├── scripts/                    # Isolated telemetry workers
-│   └── ingest_ping_stream.py   # Lightweight independent ingestion engine
-├── infrastructure-simulation/  # Vendor-neutral Kubernetes topology simulation (Minikube validation)
-├── .env.example                # Deployment configuration template
-├── .gitignore                  # Repository ignore rules
-├── requirements.txt            # Python dependencies
-├── start_app.sh                # Local dev launcher (Django dev server + Vite dev server)
-└── start_ping_collecting.sh    # Isolated telemetry stream launcher
+├── dashboard/                      # Web application (Django API, React UI, Cube)
+│   ├── calendar_api/               # Core API App Layer
+│   │   ├── utils/
+│   │   │   ├── anonymizer.py       # Per-request IPv4 masking before LLM calls and logging
+│   │   │   ├── llm_router.py       # LLM routing and fallback logic
+│   │   │   ├── semantic_catalog.py # Business-term/metric catalog (retrieved via rag.py)
+│   │   │   ├── rag.py              # Gemini-embedding RAG retrieval over the semantic catalog
+│   │   │   ├── features.py         # Aggregation, data imputation, cyclic math
+│   │   │   └── predictor.py        # Baseline analytics and RFC 3550 jitter
+│   │   ├── migrations/
+│   │   ├── models.py               # Database mappings and audit schema
+│   │   ├── serializers.py          # REST serializers
+│   │   ├── permissions.py          # Admin-JWT write-access guard
+│   │   ├── views.py                # Guarded web views and AI query pipeline
+│   │   └── apps.py                 # App initialization and remote GPU tunnel setup
+│   ├── config/                     # Global project settings (Django ASGI/WSGI)
+│   │   ├── settings.py
+│   │   └── urls.py                 # Django API routing
+│   ├── network-ui/                 # Frontend Client Workspace (React, Vite, Tailwind)
+│   ├── cube/                       # Cube.js semantic layer service
+│   │   ├── docker-compose.yml      # Cube Core container definition
+│   │   └── schema/                 # Cube.js data model (measures/dimensions)
+│   ├── manage.py
+│   ├── predicted_traffic_model.json  # Baseline coefficients loaded by predictor.py
+│   ├── calendar_api.Dockerfile     # Backend image (build context: repo root)
+│   └── network-ui.Dockerfile       # Frontend image (build context: repo root)
+├── pipeline/                       # Data pipeline
+│   ├── dbt/                        # dbt project: staging and 1m/1h rollup marts
+│   └── dagster/                    # Dagster definitions and dagster.yaml (run from here)
+├── deploy/
+│   ├── laptop/                     # Local launchers
+│   │   ├── start_app.sh            # Cube + Django dev server + Vite dev server
+│   │   └── start_ping_collecting.sh  # Telemetry stream launcher
+│   ├── gpu-server/                 # Collector and launcher for <gpu-host>
+│   ├── k8s/                        # Vendor-neutral Kubernetes topology simulation (Minikube validation)
+│   └── k8s-local-sizing/           # Local sizing manifests and Locust load test
+├── requirements/                   # Python 3.12 dependencies: <name>.in + hashed <name>.txt lockfile
+│   ├── app.{in,txt}                # Django app (.venv, backend image)
+│   ├── dev.{in,txt}                # Dev/audit tools (.venv, constrained by app.txt)
+│   ├── dagster.{in,txt}            # dbt + Dagster (.venv-dagster)
+│   └── collector.{in,txt}          # Ping collectors (GPU server .venv)
+├── scripts/                        # Isolated telemetry workers
+│   └── ingest_ping_stream.py       # Lightweight independent ingestion engine
+├── docs/                           # Diagrams, screenshots and demo video
+├── .env.example                    # Deployment configuration template
+├── .dockerignore                   # Build-context exclusions
+└── .gitignore                      # Repository ignore rules
 ```
 
 ---
