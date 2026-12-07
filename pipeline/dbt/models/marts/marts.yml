@@ -16,16 +16,19 @@ models:
       - name: target_id
         tests:
           - relationships:
-              to: source('ping', 'targets')
-              field: id
+              arguments:
+                to: source('ping', 'targets')
+                field: id
       - name: source_id
         tests:
           - relationships:
-              to: source('ping', 'sources')
-              field: id
+              arguments:
+                to: source('ping', 'sources')
+                field: id
     tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [source_id, target_id, minute]
+          arguments:
+              combination_of_columns: [source_id, target_id, minute]
 
   - name: ping_rollup_1h
     description: "Per-hour ping statistics for each source and target, built from ping_rollup_1m."
@@ -40,13 +43,16 @@ models:
       - name: target_id
         tests:
           - relationships:
-              to: source('ping', 'targets')
-              field: id
+              arguments:
+                to: source('ping', 'targets')
+                field: id
       - name: source_id
         tests:
           - relationships:
-              to: source('ping', 'sources')
-              field: id
+              arguments:
+                to: source('ping', 'sources')
+                field: id
     tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [source_id, target_id, hour]
+          arguments:
+              combination_of_columns: [source_id, target_id, hour]

@@ -8,7 +8,6 @@
 .aiexclude
 .claudeignore
 .vscode/
-# *.txt
 *.json
 
 # --- Logs & Temp Data ---
@@ -26,7 +25,6 @@ venv/
 virenv/
 db.sqlite3
 .pytest_cache/
-.python-version
 .venv*/
 
 # --- Node / React ---
@@ -52,4 +50,4 @@ pipeline/dbt/.user.yml
 .tmp_dagster_home_*/
 
 # --- Kept out (may contain project IDs) ---
-infrastructure-simulation-gke/
+/deploy/gke/
