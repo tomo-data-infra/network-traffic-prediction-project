@@ -6,6 +6,8 @@ code_servers:
   # The code server can take a long time to start on the laptop; the 180s default timed out.
   local_startup_timeout: 600
 
-concurrency:
-  runs:
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
     max_concurrent_runs: 1

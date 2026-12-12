@@ -1,0 +1,8 @@
+# pipeline/dagster-web-daemon/workspace.yaml
+# Tells Dagster Web UI and Daemon where to find the user code gRPC server
+# When your user code runs in its own container as a gRPC server on port 4000, point workspace.yaml to that service name and port:
+load_from:
+  - grpc_server:
+      host: dagster-definitions        # Docker Compose service name
+      port: 4000                       # Listening port
+      location_name: "ping_pipeline"   # A unique label that identifies a specific group of Dagster definitions

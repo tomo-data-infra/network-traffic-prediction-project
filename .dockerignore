@@ -20,3 +20,12 @@ __pycache__/
 *.pyc
 .pytest_cache/
 dashboard/predicted_traffic_model.json
+.tmp_dagster_home_*
+target/
+dbt_packages/
+**/__pycache__/
+**/*.pyc
+**/.tmp_dagster_home_*
+**/target/
+**/dbt_packages/
+**/logs/

@@ -1,0 +1,55 @@
+# pipeline/dagster-web-daemon/dagster.yaml
+# Dagster instance configuration for containerized deployment (Web UI & Daemon)
+
+# 1. Delete old tick records after a while (run records are kept separately)
+# Schedule is unset, but set in case if a schedule is configured in the future.
+retention:
+  schedule:
+    purge_after_days: 90
+  sensor:
+    purge_after_days:
+      skipped: 7
+      failure: 90
+      success: 30
+
+# 2. Storage for run history, event logs, and sensor cursors (PostgreSQL)
+storage:
+  postgres:
+    postgres_db:
+      hostname:
+        env: DAGSTER_PG_HOST
+      username:
+        env: DAGSTER_PG_USER
+      password:
+        env: DAGSTER_PG_PASSWORD
+      db_name:
+        env: DAGSTER_PG_DB
+      port: 5432
+
+# 3. Concurrency control to limit simultaneous runs and protect host resources
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 1
+
+# 4. Run launcher to spin up isolated containers for each pipeline execution (Docker)
+run_launcher:
+  module: dagster_docker
+  class: DockerRunLauncher
+  config:
+    env_vars:
+      - DAGSTER_PG_HOST
+      - DAGSTER_PG_USER
+      - DAGSTER_PG_PASSWORD
+      - DAGSTER_PG_DB
+      - DB_HOST
+      - DB_PORT
+      - DB_USER
+      - DB_PASSWORD
+      - DB_NAME
+    network: dagster_network
+    container_kwargs:
+      auto_remove: true
+      extra_hosts:
+        host.docker.internal: host-gateway

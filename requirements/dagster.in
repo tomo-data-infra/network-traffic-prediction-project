@@ -1,7 +1,10 @@
-# dbt + Dagster: .venv-dagster only.
+# dbt + Dagster: .venv-dagster and dagster-web-daemon image.
 # --- Data Orchestration ---
 dbt-core
 dbt-postgres
 dagster
 dagster-webserver
 dagster-dbt
+dagster-docker
+dagster-postgres
+dagster-k8s
