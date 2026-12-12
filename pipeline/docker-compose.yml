@@ -1,0 +1,44 @@
+# pipeline/docker-compose.yml
+# Runs Dagster's web UI, daemon, and definitions (gRPC) on the GPU server.
+# Images come from "docker build" (see the runbook); this file doesn't build them.
+name: dagster
+
+x-common: &common
+  env_file: ../../.env.dagster          # Outside the repo, next to .env
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  networks:
+    - dagster_network
+  restart: unless-stopped
+
+services:
+  dagster-definitions:                  # Must match host: in workspace.yaml
+    <<: *common
+    image: dagster-definitions:dev
+    environment:
+      DAGSTER_CURRENT_IMAGE: dagster-definitions:dev   # Image DockerRunLauncher uses for runs
+
+  dagster-webserver:
+    <<: *common
+    image: dagster-web-daemon:dev
+    command: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-w", "workspace.yaml"]
+    ports:
+      - "127.0.0.1:3000:3000"           # Only from the GPU server itself; Docker ports skip ufw
+    depends_on:
+      - dagster-definitions
+
+  dagster-daemon:
+    <<: *common
+    image: dagster-web-daemon:dev
+    command: ["dagster-daemon", "run"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock      # Lets the daemon start run containers
+    depends_on:
+      - dagster-definitions
+
+networks:
+  dagster_network:
+    name: dagster_network               # Fixed name, to match run_launcher.network in dagster.yaml
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24         # The range allowed in ufw and pg_hba.conf
