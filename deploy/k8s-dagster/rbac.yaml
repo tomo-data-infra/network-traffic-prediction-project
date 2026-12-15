@@ -1,0 +1,34 @@
+# deploy/k8s-dagster/rbac.yaml
+# Lets the web UI and daemon create, watch, and delete run Jobs in this namespace only.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dagster
+  namespace: dagster
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dagster-run-launcher
+  namespace: dagster
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs", "jobs/status"]
+    verbs: ["create", "delete", "get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "pods/status"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dagster-run-launcher
+  namespace: dagster
+subjects:
+  - kind: ServiceAccount
+    name: dagster
+    namespace: dagster
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dagster-run-launcher

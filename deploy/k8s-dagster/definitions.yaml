@@ -1,0 +1,45 @@
+# deploy/k8s-dagster/definitions.yaml
+# Code location (gRPC server, port 4000). The Service name matches host: in workspace.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dagster-definitions
+  namespace: dagster
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dagster-definitions
+  template:
+    metadata:
+      labels:
+        app: dagster-definitions
+    spec:
+      containers:
+        - name: dagster-definitions
+          image: dagster-definitions:dev
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 4000
+          envFrom:
+            - secretRef:
+                name: dagster-env
+          env:
+            - name: DAGSTER_PG_HOST
+              value: host.minikube.internal
+            - name: DB_HOST
+              value: host.minikube.internal
+            - name: DAGSTER_CURRENT_IMAGE        # Image K8sRunLauncher uses for runs
+              value: dagster-definitions:dev
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dagster-definitions
+  namespace: dagster
+spec:
+  selector:
+    app: dagster-definitions
+  ports:
+    - port: 4000
+      targetPort: 4000

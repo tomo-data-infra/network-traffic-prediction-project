@@ -1,0 +1,54 @@
+# deploy/k8s-dagster/instance-configmap.yaml
+# dagster.yaml for Kubernetes. Same as pipeline/dagster-web-daemon/dagster.yaml except run_launcher.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dagster-instance
+  namespace: dagster
+data:
+  dagster.yaml: |
+    storage:
+      postgres:
+        postgres_db:
+          hostname:
+            env: DAGSTER_PG_HOST
+          username:
+            env: DAGSTER_PG_USER
+          password:
+            env: DAGSTER_PG_PASSWORD
+          db_name:
+            env: DAGSTER_PG_DB
+          port: 5432
+
+    run_coordinator:
+      module: dagster.core.run_coordinator
+      class: QueuedRunCoordinator
+      config:
+        max_concurrent_runs: 1
+
+    retention:
+      schedule:
+        purge_after_days: 90
+      sensor:
+        purge_after_days:
+          skipped: 7
+          failure: 90
+          success: 30
+
+    run_launcher:
+      module: dagster_k8s
+      class: K8sRunLauncher
+      config:
+        job_namespace: dagster
+        instance_config_map: dagster-instance      # This ConfigMap; mounted into each run Pod
+        dagster_home: /opt/dagster/dagster_home
+        service_account_name: dagster
+        image_pull_policy: Never                   # Images come from "minikube image load"
+        env_secrets:
+          - dagster-env                            # All keys of the Secret become env vars
+        env_vars:
+          - DAGSTER_PG_HOST=host.minikube.internal  # Overrides host.docker.internal from the Secret
+          - DB_HOST=host.minikube.internal
+        run_k8s_config:
+          job_spec_config:
+            ttl_seconds_after_finished: 300        # Delete finished run Jobs after 5 minutes

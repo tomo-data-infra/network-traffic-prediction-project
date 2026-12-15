@@ -1,0 +1,53 @@
+# deploy/k8s-dagster/webserver.yaml
+# Web UI (port 3000). dagster.yaml comes from the ConfigMap; workspace.yaml stays the one in image A.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dagster-webserver
+  namespace: dagster
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dagster-webserver
+  template:
+    metadata:
+      labels:
+        app: dagster-webserver
+    spec:
+      serviceAccountName: dagster              # Needed to terminate runs (deletes the run Job)
+      containers:
+        - name: dagster-webserver
+          image: dagster-web-daemon:dev
+          imagePullPolicy: Never
+          command: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-w", "workspace.yaml"]
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - secretRef:
+                name: dagster-env
+          env:
+            - name: DAGSTER_PG_HOST
+              value: host.minikube.internal
+            - name: DB_HOST
+              value: host.minikube.internal
+          volumeMounts:
+            - name: dagster-instance
+              mountPath: /opt/dagster/dagster_home/dagster.yaml
+              subPath: dagster.yaml            # Replace only this file; DAGSTER_HOME stays writable
+      volumes:
+        - name: dagster-instance
+          configMap:
+            name: dagster-instance
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dagster-webserver
+  namespace: dagster
+spec:
+  selector:
+    app: dagster-webserver
+  ports:
+    - port: 3000
+      targetPort: 3000

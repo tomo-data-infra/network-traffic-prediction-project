@@ -1,0 +1,41 @@
+# deploy/k8s-dagster/daemon.yaml
+# Daemon (sensors, run queue). Exactly one: two daemons would launch every run twice.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dagster-daemon
+  namespace: dagster
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate                             # Stop the old Pod before starting a new one
+  selector:
+    matchLabels:
+      app: dagster-daemon
+  template:
+    metadata:
+      labels:
+        app: dagster-daemon
+    spec:
+      serviceAccountName: dagster              # Creates the run Jobs
+      containers:
+        - name: dagster-daemon
+          image: dagster-web-daemon:dev
+          imagePullPolicy: Never
+          command: ["dagster-daemon", "run"]
+          envFrom:
+            - secretRef:
+                name: dagster-env
+          env:
+            - name: DAGSTER_PG_HOST
+              value: host.minikube.internal
+            - name: DB_HOST
+              value: host.minikube.internal
+          volumeMounts:
+            - name: dagster-instance
+              mountPath: /opt/dagster/dagster_home/dagster.yaml
+              subPath: dagster.yaml
+      volumes:
+        - name: dagster-instance
+          configMap:
+            name: dagster-instance

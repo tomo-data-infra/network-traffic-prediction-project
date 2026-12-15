@@ -51,3 +51,8 @@ pipeline/dbt/.user.yml
 
 # --- Kept out (may contain project IDs) ---
 /deploy/gke/
+
+# Terraform: commit .terraform.lock.hcl; keep these out
+.terraform/
+*.tfstate
+*.tfstate.*
