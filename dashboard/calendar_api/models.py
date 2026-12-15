@@ -38,7 +38,7 @@ class PingLog(models.Model):
 
 class Target(models.Model):
     id = models.AutoField(primary_key=True)
-    ip = models.TextField(unique=True)
+    ip = models.TextField(unique=True, db_column='address')
     label = models.TextField(null=True, blank=True)
 
     class Meta:
